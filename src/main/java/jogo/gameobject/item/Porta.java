@@ -1,5 +1,7 @@
 package jogo.gameobject.item;
 
+import jogo.gameobject.character.Character;
+
 public class Porta extends Item {
     private String cor;
     private String material;
@@ -43,6 +45,32 @@ public class Porta extends Item {
             System.out.println("A porta já está aberta!");
         } else {
             System.out.println("A porta " + cor + " está trancada. Precisas de uma chave!");
+        }
+    }
+
+    /**
+     * Tenta abrir a porta verificando se o personagem tem a chave correspondente no inventário
+     * @param personagem o personagem que tenta abrir a porta
+     * @return true se a porta foi aberta com sucesso
+     */
+    public boolean tentarAbrir(Character personagem) {
+        if (aberta) {
+            System.out.println("A porta já está aberta!");
+            return true;
+        }
+
+        String nomeChave = "Chave-" + cor;
+        Chave chave = (Chave) personagem.getInventario().obterItemPorNome(nomeChave);
+
+        if (chave != null) {
+            aberta = true;
+            System.out.println("✓ Abriste a porta " + cor + " com a chave!");
+            // Opcionalmente, remover a chave do inventário após usar
+            // personagem.getInventario().removerItem(chave);
+            return true;
+        } else {
+            System.out.println("✗ Precisas da chave " + cor + " para abrir esta porta!");
+            return false;
         }
     }
 

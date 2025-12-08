@@ -13,9 +13,11 @@ import jogo.appstate.WorldAppState;
 import jogo.appstate.HudAppState;
 import jogo.appstate.RenderAppState;
 import jogo.appstate.InteractionAppState;
+import jogo.appstate.InventarioAppState;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
+import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Chave;
 import jogo.gameobject.item.Porta;
 import jogo.voxel.VoxelWorld;
@@ -89,6 +91,9 @@ public class Jogo extends SimpleApplication {
 
         // HUD (just a crosshair for now)
         stateManager.attach(new HudAppState(guiNode, assetManager));
+
+        // Inventário UI
+        stateManager.attach(new InventarioAppState(guiNode, assetManager, registry, input));
     }
 
     @Override
@@ -120,11 +125,17 @@ public class Jogo extends SimpleApplication {
         System.out.println("Altura dos objetos: " + objectY);
         System.out.println("=========================\n");
 
+        // Criar e adicionar Player ao registry
+        Player player = new Player();
+        player.setPosition(spawn);
+        registry.add(player);
+        System.out.println("✓ Player criado e adicionado ao registry");
+
         // Criar e adicionar Chave Dourada (3 metros à frente, LOGO acima do chão)
-        Chave chaveDourada = new Chave("Dourada");
-        chaveDourada.setPosition(spawn.x, objectY, spawn.z - 3);
-        registry.add(chaveDourada);
-        System.out.println("✓ Chave Dourada: (" + chaveDourada.getPosition().x + ", " + chaveDourada.getPosition().y + ", " + chaveDourada.getPosition().z + ")");
+        Chave chaveVermelha = new Chave("Vermelha");
+        chaveVermelha.setPosition(spawn.x, objectY, spawn.z - 3);
+        registry.add(chaveVermelha);
+        System.out.println("✓ Chave Vermelha: (" + chaveVermelha.getPosition().x + ", " + chaveVermelha.getPosition().y + ", " + chaveVermelha.getPosition().z + ")");
 
         // Criar e adicionar Chave Prateada (2m à direita e 2m à frente)
         Chave chavePrateada = new Chave("Prateada");

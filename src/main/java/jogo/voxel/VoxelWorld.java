@@ -108,7 +108,7 @@ public class VoxelWorld {
     public void generateLayers() {
         // Initialize FastNoiseLite for terrain generation
         FastNoiseLite noise = new FastNoiseLite();
-        noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+        noise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
         noise.SetFractalType(FastNoiseLite.FractalType.FBm);
         noise.SetFractalOctaves(4);
         noise.SetFractalLacunarity(2.0f);
@@ -117,13 +117,13 @@ public class VoxelWorld {
 
         // Initialize secondary noise for terrain variation
         FastNoiseLite detailNoise = new FastNoiseLite();
-        detailNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+        detailNoise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
         detailNoise.SetFrequency(0.08f);
         detailNoise.SetSeed(1337);
 
         // Terrain generation parameters
         int baseHeight = 10;        // Base ground level
-        int heightVariation = 8;    // Maximum height variation
+        int heightVariation = 8;    // Maximum height variation (both up and down)
         int stoneDepth = 4;         // How deep stone layer goes
 
         long startTime = System.currentTimeMillis();
@@ -136,9 +136,9 @@ public class VoxelWorld {
                 float noiseValue = noise.GetNoise(x, z);
                 float detailValue = detailNoise.GetNoise(x, z);
 
-                // Convert noise (-1 to 1) to height
-                float normalizedNoise = (noiseValue + 1.0f) / 2.0f; // 0 to 1
-                int terrainHeight = baseHeight + (int)(normalizedNoise * heightVariation);
+                // Convert noise (-1 to 1) to height variation around baseHeight
+                // noiseValue ranges from -1 to 1, so terrainHeight will range from baseHeight-heightVariation to baseHeight+heightVariation
+                int terrainHeight = baseHeight + (int)(noiseValue * heightVariation);
 
                 // Add small detail variations
                 terrainHeight += (int)(detailValue * 2);
@@ -151,11 +151,11 @@ public class VoxelWorld {
                     byte blockType;
 
                     if (y == terrainHeight) {
-                        // Top layer - decide between sand and dirt based on height
-                        if (terrainHeight < baseHeight - 1) {
-                            blockType = VoxelPalette.SAND_ID; // Low areas = sand (beaches)
+                        // Top layer - decide between sand and grass based on height
+                        if (terrainHeight <= baseHeight - 2) {
+                            blockType = VoxelPalette.SAND_ID; // Low areas = sand (beaches/desert)
                         } else {
-                            blockType = VoxelPalette.DIRT_ID; // Normal terrain = dirt
+                            blockType = VoxelPalette.GREEN_ID; // Normal/high terrain = grass
                         }
                     } else if (y >= terrainHeight - 2) {
                         // Sub-surface layers (2-3 blocks deep)

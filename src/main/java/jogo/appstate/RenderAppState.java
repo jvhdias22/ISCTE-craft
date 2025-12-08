@@ -11,12 +11,16 @@ import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Cylinder;
+import com.jme3.texture.Texture;
+import com.jme3.texture.Texture2D;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Player;
+import jogo.gameobject.item.Chave;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.Porta;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,9 +57,8 @@ public class RenderAppState extends BaseAppState {
         Set<GameObject> alive = new HashSet<>(current);
 
         for (GameObject obj : current) {
-            Spatial s = instances.get(obj);
-            if (s == null) {
-                s = createSpatialFor(obj);
+            if (!instances.containsKey(obj)) {
+                Spatial s = createSpatialFor(obj);
                 if (s != null) {
                     gameNode.attachChild(s);
                     instances.put(obj, s);
@@ -63,9 +66,17 @@ public class RenderAppState extends BaseAppState {
                     Vec3 p = obj.getPosition();
                     System.out.println("✓ RENDER: Created visual for " + obj.getName() + " at (" + p.x + ", " + p.y + ", " + p.z + ")");
                 } else {
-                    System.out.println("✗ RENDER: Could not create visual for " + obj.getName() + " (type: " + obj.getClass().getSimpleName() + ")");
+                    // Adicionar ao map com null para não tentar criar novamente
+                    // (Players intencionalmente não têm visual)
+                    instances.put(obj, null);
+                    if (!(obj instanceof Player)) {
+                        System.out.println("✗ RENDER: Could not create visual for " + obj.getName() + " (type: " + obj.getClass().getSimpleName() + ")");
+                    }
                 }
             }
+
+            // Atualizar posição apenas se tem spatial
+            Spatial s = instances.get(obj);
             if (s != null) {
                 Vec3 p = obj.getPosition();
                 s.setLocalTranslation(new Vector3f(p.x, p.y, p.z));
@@ -88,27 +99,58 @@ public class RenderAppState extends BaseAppState {
     private Spatial createSpatialFor(GameObject obj) {
         //TODO This could be set inside each GameObject!
         if (obj instanceof Player) {
-            Geometry g = new Geometry(obj.getName(), new Cylinder(16, 16, 0.35f, 1.4f, true));
-            g.setMaterial(colored(ColorRGBA.Green));
+            // Player não deve ter representação visual (é a câmera em primeira pessoa)
+            return null;
+        } else if (obj instanceof Porta) {
+            // PORTA: Mais alta e larga (1m largura x 2m altura x 0.2m profundidade)
+            Geometry g = new Geometry(obj.getName(), new Box(0.5f, 1.0f, 0.1f));
+            Material mat = createMaterialWithTexture(obj);
+            g.setMaterial(mat);
+            System.out.println("✓ RENDER: Created DOOR (1.0x2.0x0.2m) for " + obj.getName());
+            return g;
+        } else if (obj instanceof Chave) {
+            // CHAVE: Pequena (0.3m x 0.3m x 0.3m)
+            Geometry g = new Geometry(obj.getName(), new Box(0.15f, 0.15f, 0.15f));
+            Material mat = createMaterialWithTexture(obj);
+            g.setMaterial(mat);
+            System.out.println("✓ RENDER: Created KEY (0.3x0.3x0.3m) for " + obj.getName());
             return g;
         } else if (obj instanceof Item) {
-            // Caixas médias e bem visíveis (0.5m = 50cm de raio = 1m total)
+            // OUTROS ITEMS: Tamanho médio (1m x 1m x 1m)
             Geometry g = new Geometry(obj.getName(), new Box(0.5f, 0.5f, 0.5f));
-            // Cor mais brilhante e emissiva para ser visível
-            ColorRGBA itemColor = new ColorRGBA(1f, 0.8f, 0f, 1f); // Amarelo-ouro brilhante
-            Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
+            Material mat = createMaterialWithTexture(obj);
+            g.setMaterial(mat);
+            System.out.println("✓ RENDER: Created item (1.0x1.0x1.0m) for " + obj.getName());
+            return g;
+        }
+        return null;
+    }
+
+    private Material createMaterialWithTexture(GameObject obj) {
+        Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
+
+        // Converter nome do objeto para nome da textura
+        // Ex: "Chave-Vermelha" -> "ChaveVermelha.jpg"
+        String textureName = obj.getName().replace("-", "");
+        String texturePath = "Textures/" + textureName + ".jpg";
+
+        try {
+            Texture2D tex = (Texture2D)assetManager.loadTexture(texturePath);
+            mat.setTexture("DiffuseMap", tex);
+            System.out.println("  → Texture loaded: " + texturePath);
+        } catch (Exception e) {
+            // Se não encontrar a textura, usa cor amarelo-ouro
+            ColorRGBA itemColor = new ColorRGBA(1f, 0.8f, 0f, 1f);
             mat.setBoolean("UseMaterialColors", true);
             mat.setColor("Diffuse", itemColor);
             mat.setColor("Ambient", itemColor.mult(0.5f));
             mat.setColor("Specular", ColorRGBA.White);
             mat.setFloat("Shininess", 64f);
-            // Adicionar emissão para brilhar mesmo sem luz
             mat.setColor("GlowColor", itemColor.mult(0.3f));
-            g.setMaterial(mat);
-            System.out.println("✓ RENDER: Creating visible item box (1m x 1m x 1m) for " + obj.getName());
-            return g;
+            System.out.println("  → Texture not found: " + texturePath + " - using default color");
         }
-        return null;
+
+        return mat;
     }
 
     private Material colored(ColorRGBA color) {

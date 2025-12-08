@@ -11,8 +11,10 @@ import com.jme3.collision.CollisionResults;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
+import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Chave;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.Porta;
 import jogo.voxel.VoxelWorld;
 
 public class InteractionAppState extends BaseAppState {
@@ -24,6 +26,7 @@ public class InteractionAppState extends BaseAppState {
     private final WorldAppState world;
     private final GameRegistry registry;
     private float reach = 5.5f;
+    private Player player;
 
     public InteractionAppState(Node rootNode, Camera cam, InputAppState input, RenderIndex renderIndex, WorldAppState world, GameRegistry registry) {
         this.rootNode = rootNode;
@@ -39,6 +42,16 @@ public class InteractionAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
+        // Encontrar o player no registry (apenas uma vez)
+        if (player == null) {
+            for (GameObject obj : registry.getAll()) {
+                if (obj instanceof Player) {
+                    player = (Player) obj;
+                    break;
+                }
+            }
+        }
+
         if (!input.isMouseCaptured()) return;
         if (!input.consumeInteractRequested()) return;
 
@@ -54,15 +67,41 @@ public class InteractionAppState extends BaseAppState {
             Spatial hit = results.getClosestCollision().getGeometry();
             GameObject obj = findRegistered(hit);
             if (obj instanceof Item item) {
-                item.onInteract();
-                System.out.println("Interacted with item: " + obj.getName());
-
-                // Remover chave do mundo se foi apanhada
-                if (obj instanceof Chave chave && chave.deveSerRemovida()) {
-                    registry.remove(chave);
-                    System.out.println("✓ Chave " + chave.getCor() + " removida do mundo!");
+                // Tratamento especial para Porta
+                if (obj instanceof Porta porta) {
+                    if (player != null) {
+                        porta.tentarAbrir(player);
+                    } else {
+                        System.out.println("✗ Player não encontrado!");
+                    }
+                    return;
                 }
 
+                // Tratamento para Chave
+                if (obj instanceof Chave chave) {
+                    chave.onInteract();
+                    System.out.println("Interacted with item: " + obj.getName());
+
+                    // Remover chave do mundo se foi apanhada e adicionar ao inventário
+                    if (chave.deveSerRemovida()) {
+                        // Adicionar ao inventário do player
+                        if (player != null) {
+                            boolean adicionado = player.getInventario().adicionarItem(chave);
+                            if (adicionado) {
+                                registry.remove(chave);
+                                System.out.println("✓ Chave " + chave.getCor() + " removida do mundo e adicionada ao inventário!");
+                            }
+                        } else {
+                            registry.remove(chave);
+                            System.out.println("✓ Chave " + chave.getCor() + " removida do mundo!");
+                        }
+                    }
+                    return;
+                }
+
+                // Outros items (genérico)
+                item.onInteract();
+                System.out.println("Interacted with item: " + obj.getName());
                 return; // prefer item interaction if both are hit
             }
         }

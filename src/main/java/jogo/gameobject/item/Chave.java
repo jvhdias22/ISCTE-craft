@@ -27,7 +27,12 @@ public class Chave extends Item {
         this.usada = usada;
     }
 
-    // Método de interação (tecla E)
+    /**
+     * Método de interação (tecla E)
+     * Após chamar este método e se deveSerRemovida() retornar true,
+     * a engine deve adicionar a chave ao inventário do jogador:
+     * player.getInventario().adicionarItem(chave);
+     */
     @Override
     public void onInteract() {
         if (!usada) {
